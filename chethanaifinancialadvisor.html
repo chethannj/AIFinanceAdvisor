@@ -1,0 +1,1498 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ChethanAIChronicles — AI Finance Advisor</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Canela:wght@300;400&family=Instrument+Serif:ital@0;1&family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+/* ═══════════════════════════════════════
+   DESIGN TOKENS
+   Palette: deep slate navy + warm gold + clean white
+   Signature: the "rupee ribbon" — a persistent animated
+   ticker of live financial stats across the top
+═══════════════════════════════════════ */
+:root {
+  --navy:      #0f1623;
+  --navy2:     #16202f;
+  --navy3:     #1e2d42;
+  --navy4:     #253348;
+  --gold:      #c9a84c;
+  --gold2:     #e8c86e;
+  --gold3:     #f5e0a0;
+  --cream:     #faf7f0;
+  --cream2:    #f0ebe0;
+  --white:     #ffffff;
+  --green:     #2a9d62;
+  --green2:    #d4edda;
+  --red:       #c0392b;
+  --red2:      #fde8e8;
+  --amber:     #c8830a;
+  --amber2:    #fff3cd;
+  --txt:       #1a2332;
+  --txt2:      #4a5568;
+  --txt3:      #8899aa;
+  --border:    rgba(15,22,35,0.08);
+  --border2:   rgba(15,22,35,0.16);
+  --shadow:    0 4px 24px rgba(15,22,35,0.08);
+  --shadow2:   0 12px 48px rgba(15,22,35,0.14);
+  --mono:      'DM Mono', monospace;
+  --serif:     'Instrument Serif', serif;
+  --sans:      'DM Sans', sans-serif;
+  --r:         10px;
+  --r2:        18px;
+  --r3:        28px;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; font-size: 15px; }
+
+body {
+  background: var(--cream);
+  color: var(--txt);
+  font-family: var(--sans);
+  line-height: 1.65;
+  min-height: 100vh;
+}
+
+::-webkit-scrollbar { width: 5px; }
+::-webkit-scrollbar-thumb { background: var(--cream2); border-radius: 3px; }
+
+/* ═══ RUPEE TICKER (signature element) ═══ */
+.ticker {
+  background: var(--navy);
+  height: 36px;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+}
+.ticker-inner {
+  display: flex;
+  gap: 0;
+  animation: tickerScroll 28s linear infinite;
+  white-space: nowrap;
+}
+.ticker-item {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: rgba(255,255,255,0.5);
+  padding: 0 28px;
+  letter-spacing: .04em;
+  border-right: 1px solid rgba(255,255,255,0.08);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ticker-item .tk-val {
+  color: var(--gold2);
+  font-weight: 500;
+}
+.ticker-item .tk-up   { color: #4ade80; }
+.ticker-item .tk-down { color: #f87171; }
+@keyframes tickerScroll {
+  from { transform: translateX(0); }
+  to   { transform: translateX(-50%); }
+}
+
+/* ═══ TOPBAR ═══ */
+.topbar {
+  position: sticky; top: 0; z-index: 100;
+  background: rgba(250,247,240,0.95);
+  backdrop-filter: blur(16px);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  padding: 0 32px;
+  height: 60px;
+  gap: 24px;
+}
+.logo {
+  display: flex; align-items: center; gap: 10px;
+}
+.logo-gem {
+  width: 32px; height: 32px; border-radius: 10px;
+  background: linear-gradient(135deg, var(--navy) 0%, var(--navy3) 100%);
+  display: flex; align-items: center; justify-content: center;
+  color: var(--gold2); font-size: 15px;
+  box-shadow: 0 2px 10px rgba(15,22,35,0.2);
+}
+.logo-name {
+  font-family: var(--serif);
+  font-size: 20px;
+  font-style: italic;
+  color: var(--navy);
+  letter-spacing: -.01em;
+}
+.logo-tag {
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--txt3);
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  margin-top: 1px;
+}
+.topbar-nav {
+  flex: 1;
+  display: flex;
+  gap: 2px;
+}
+.nav-btn {
+  padding: 6px 16px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--txt3);
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  transition: all .14s;
+}
+.nav-btn:hover { color: var(--txt); background: var(--cream2); }
+.nav-btn.active { color: var(--navy); background: var(--cream2); font-weight: 600; }
+
+.api-status {
+  display: flex; align-items: center; gap: 6px;
+  font-family: var(--mono); font-size: 11px; color: var(--txt3);
+  padding: 5px 12px; border-radius: 100px;
+  background: var(--cream2); border: 1px solid var(--border);
+}
+.status-dot {
+  width: 7px; height: 7px; border-radius: 50%;
+  background: #86efac;
+  box-shadow: 0 0 6px #86efac;
+  animation: pulse 2s ease-in-out infinite;
+}
+.status-dot.offline { background: #f87171; box-shadow: 0 0 6px #f87171; animation: none; }
+@keyframes pulse {
+  0%,100% { opacity: 1; } 50% { opacity: .5; }
+}
+
+/* ═══ MAIN LAYOUT ═══ */
+.app-layout {
+  display: grid;
+  grid-template-columns: 380px 1fr;
+  min-height: calc(100vh - 96px);
+}
+
+/* ═══ LEFT PANEL (FORM) ═══ */
+.form-panel {
+  background: var(--white);
+  border-right: 1px solid var(--border);
+  overflow-y: auto;
+  position: sticky;
+  top: 96px;
+  height: calc(100vh - 96px);
+  padding: 28px 28px 40px;
+}
+.form-panel::-webkit-scrollbar { width: 3px; }
+.form-panel::-webkit-scrollbar-thumb { background: var(--cream2); }
+
+.form-section-title {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--txt3);
+  margin: 22px 0 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+}
+.form-section-title:first-child { margin-top: 0; }
+
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+.field { margin-bottom: 14px; }
+.field label {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--txt2);
+  margin-bottom: 5px;
+  letter-spacing: .02em;
+}
+.field input, .field select {
+  width: 100%;
+  padding: 9px 12px;
+  border: 1.5px solid var(--border2);
+  border-radius: var(--r);
+  background: var(--cream);
+  color: var(--txt);
+  font-family: var(--sans);
+  font-size: 14px;
+  outline: none;
+  transition: border-color .14s, box-shadow .14s;
+  -webkit-appearance: none;
+}
+.field input:focus, .field select:focus {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 3px rgba(201,168,76,0.12);
+}
+.field .prefix-wrap {
+  position: relative;
+}
+.field .prefix {
+  position: absolute; left: 12px; top: 50%;
+  transform: translateY(-50%);
+  font-family: var(--mono); font-size: 13px;
+  color: var(--txt3); pointer-events: none;
+}
+.field .prefix-wrap input { padding-left: 26px; }
+
+/* Risk toggle */
+.risk-toggle {
+  display: grid; grid-template-columns: 1fr 1fr 1fr;
+  gap: 6px;
+}
+.risk-btn {
+  padding: 9px 6px;
+  border: 1.5px solid var(--border2);
+  border-radius: var(--r);
+  background: var(--cream);
+  font-family: var(--sans);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--txt3);
+  cursor: pointer;
+  transition: all .14s;
+  text-align: center;
+}
+.risk-btn:hover { border-color: var(--gold); color: var(--txt); }
+.risk-btn.active {
+  background: var(--navy);
+  border-color: var(--navy);
+  color: var(--gold2);
+}
+
+/* Checkbox group */
+.check-group { display: flex; flex-direction: column; gap: 7px; }
+.check-item {
+  display: flex; align-items: center; gap: 9px;
+  padding: 8px 10px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--r);
+  cursor: pointer;
+  transition: all .13s;
+}
+.check-item:hover { border-color: var(--border2); background: var(--cream); }
+.check-item.checked {
+  border-color: rgba(201,168,76,0.4);
+  background: rgba(201,168,76,0.06);
+}
+.check-box {
+  width: 17px; height: 17px; border-radius: 5px;
+  border: 2px solid var(--border2);
+  background: white;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0; transition: all .13s;
+}
+.check-item.checked .check-box {
+  background: var(--navy); border-color: var(--navy);
+}
+.check-item.checked .check-box::after {
+  content: '✓'; color: var(--gold2); font-size: 11px; font-weight: 700;
+}
+.check-label { font-size: 13px; color: var(--txt); }
+
+/* Goals multi-select */
+.goals-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.goal-pill {
+  padding: 7px 10px;
+  border: 1.5px solid var(--border);
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--txt3);
+  cursor: pointer;
+  transition: all .13s;
+  text-align: center;
+}
+.goal-pill:hover { border-color: var(--border2); color: var(--txt); }
+.goal-pill.selected {
+  border-color: var(--gold);
+  background: rgba(201,168,76,0.08);
+  color: var(--navy);
+  font-weight: 600;
+}
+
+/* Generate button */
+.generate-btn {
+  width: 100%;
+  padding: 14px;
+  border-radius: 100px;
+  background: var(--navy);
+  color: var(--gold2);
+  font-family: var(--sans);
+  font-size: 15px;
+  font-weight: 700;
+  border: none;
+  cursor: pointer;
+  transition: all .18s;
+  margin-top: 20px;
+  letter-spacing: .02em;
+  position: relative;
+  overflow: hidden;
+}
+.generate-btn::after {
+  content: '';
+  position: absolute; inset: 0;
+  background: linear-gradient(90deg, transparent, rgba(201,168,76,0.15), transparent);
+  transform: translateX(-100%);
+  transition: transform 0.6s;
+}
+.generate-btn:hover::after { transform: translateX(100%); }
+.generate-btn:hover { background: var(--navy3); transform: translateY(-1px); box-shadow: var(--shadow2); }
+.generate-btn:disabled { opacity: .6; cursor: not-allowed; transform: none; }
+.generate-btn.loading { animation: shimmer-btn 1.5s ease infinite; }
+@keyframes shimmer-btn {
+  0%,100% { opacity: 1; } 50% { opacity: .7; }
+}
+
+/* ═══ RIGHT PANEL (RESULTS) ═══ */
+.results-panel {
+  overflow-y: auto;
+  padding: 32px 36px 60px;
+}
+.results-panel::-webkit-scrollbar { width: 4px; }
+
+/* Live stats bar */
+.live-stats {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 12px;
+  margin-bottom: 28px;
+}
+.live-stat {
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: var(--r2);
+  padding: 16px 18px;
+  transition: transform .14s, box-shadow .14s;
+  animation: fadeUp .3s ease both;
+}
+.live-stat:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
+.ls-label { font-size: 11px; font-weight: 600; color: var(--txt3); letter-spacing: .04em; text-transform: uppercase; margin-bottom: 6px; }
+.ls-val { font-family: var(--serif); font-size: 22px; color: var(--navy); letter-spacing: -.01em; }
+.ls-sub { font-size: 11px; color: var(--txt3); margin-top: 3px; }
+.ls-good { color: var(--green); }
+.ls-warn { color: var(--amber); }
+.ls-bad  { color: var(--red); }
+
+/* Tabs */
+.result-tabs {
+  display: flex; gap: 4px;
+  margin-bottom: 24px;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 0;
+}
+.rtab {
+  padding: 10px 20px;
+  border-radius: var(--r) var(--r) 0 0;
+  font-size: 13px; font-weight: 600;
+  color: var(--txt3);
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  transition: all .14s;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+}
+.rtab:hover { color: var(--txt); }
+.rtab.active { color: var(--navy); border-bottom-color: var(--gold); }
+
+.tab-pane { display: none; animation: fadeUp .22s ease; }
+.tab-pane.active { display: block; }
+
+/* Section headings inside tabs */
+.section-heading {
+  font-family: var(--serif);
+  font-size: 26px;
+  font-style: italic;
+  color: var(--navy);
+  margin-bottom: 6px;
+  letter-spacing: -.01em;
+}
+.section-sub {
+  font-size: 14px;
+  color: var(--txt3);
+  margin-bottom: 24px;
+}
+
+/* Allocation cards */
+.alloc-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+  margin-bottom: 24px;
+}
+.alloc-card {
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: var(--r2);
+  padding: 18px 20px;
+  border-top: 3px solid var(--border);
+  animation: fadeUp .3s ease both;
+  transition: box-shadow .14s;
+}
+.alloc-card:hover { box-shadow: var(--shadow); }
+.alloc-card.c-equity { border-top-color: #3b82f6; }
+.alloc-card.c-debt   { border-top-color: var(--green); }
+.alloc-card.c-tax    { border-top-color: var(--gold); }
+.alloc-card.c-ef     { border-top-color: var(--amber); }
+.alloc-card.c-ins    { border-top-color: #8b5cf6; }
+.alloc-card.c-goal   { border-top-color: var(--red); }
+.ac-icon  { font-size: 20px; margin-bottom: 8px; }
+.ac-label { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--txt3); margin-bottom: 4px; }
+.ac-amt   { font-family: var(--serif); font-size: 24px; color: var(--navy); margin-bottom: 6px; }
+.ac-note  { font-size: 12px; color: var(--txt3); line-height: 1.5; }
+.ac-instruments { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); }
+.ac-inst-row { display: flex; justify-content: space-between; align-items: center; padding: 4px 0; }
+.ac-inst-name { font-size: 12px; color: var(--txt); font-weight: 500; }
+.ac-inst-amt  { font-family: var(--mono); font-size: 12px; color: var(--txt2); }
+
+/* Priority cards */
+.priority-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 20px; }
+.priority-card {
+  display: flex; gap: 14px; align-items: flex-start;
+  background: var(--white); border: 1px solid var(--border);
+  border-radius: var(--r2); padding: 14px 18px;
+  animation: fadeUp .25s ease both;
+}
+.priority-num {
+  width: 28px; height: 28px; border-radius: 50%;
+  background: var(--navy); color: var(--gold2);
+  font-family: var(--mono); font-size: 12px; font-weight: 700;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+}
+.priority-body {}
+.priority-action { font-size: 14px; font-weight: 600; color: var(--navy); margin-bottom: 2px; }
+.priority-why    { font-size: 12px; color: var(--txt3); }
+.priority-when   { font-family: var(--mono); font-size: 10px; color: var(--gold); margin-top: 3px; }
+
+/* Flags and wins */
+.flag-list { display: flex; flex-direction: column; gap: 6px; }
+.flag-item {
+  display: flex; gap: 10px; align-items: flex-start;
+  padding: 11px 14px; border-radius: var(--r);
+  font-size: 13px; line-height: 1.5;
+  animation: fadeUp .2s ease both;
+}
+.flag-item.red  { background: var(--red2); color: var(--red); border-left: 3px solid var(--red); }
+.flag-item.gold { background: var(--amber2); color: var(--amber); border-left: 3px solid var(--amber); }
+.flag-item.green{ background: var(--green2); color: var(--green); border-left: 3px solid var(--green); }
+
+/* Chart containers */
+.chart-row { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 24px; }
+.chart-card {
+  background: var(--white); border: 1px solid var(--border);
+  border-radius: var(--r2); padding: 20px 22px;
+}
+.chart-title { font-size: 14px; font-weight: 700; color: var(--navy); margin-bottom: 4px; }
+.chart-sub   { font-size: 12px; color: var(--txt3); margin-bottom: 16px; }
+.chart-canvas { position: relative; height: 200px; }
+
+/* Projection numbers */
+.proj-big { display: grid; grid-template-columns: repeat(3,1fr); gap: 12px; margin-bottom: 20px; }
+.proj-num-card {
+  background: var(--white); border: 1px solid var(--border);
+  border-radius: var(--r2); padding: 16px 18px; text-align: center;
+  animation: fadeUp .3s ease both;
+}
+.pnc-label { font-size: 11px; font-weight: 600; color: var(--txt3); letter-spacing: .04em; text-transform: uppercase; margin-bottom: 6px; }
+.pnc-val   { font-family: var(--serif); font-size: 26px; color: var(--navy); }
+.pnc-sub   { font-size: 11px; margin-top: 3px; }
+
+/* Projection table */
+.proj-table { width: 100%; border-collapse: collapse; }
+.proj-table th {
+  font-family: var(--mono); font-size: 10px; letter-spacing: .1em;
+  text-transform: uppercase; color: var(--txt3);
+  padding: 10px 14px; text-align: left;
+  border-bottom: 2px solid var(--border);
+}
+.proj-table td {
+  padding: 11px 14px; font-size: 13px;
+  border-bottom: 1px solid var(--border);
+  transition: background .12s;
+}
+.proj-table tr:hover td { background: var(--cream); }
+.proj-table tr:last-child td { border-bottom: none; }
+.proj-table td.mono { font-family: var(--mono); }
+.proj-table td.green { color: var(--green); font-weight: 600; }
+
+/* RM Reality check */
+.rm-scenario {
+  background: var(--white); border: 1px solid var(--border);
+  border-radius: var(--r2); overflow: hidden; margin-bottom: 14px;
+  animation: fadeUp .3s ease both;
+}
+.rm-header {
+  background: var(--navy); color: var(--gold3);
+  padding: 12px 20px;
+  font-size: 13px; font-weight: 600; letter-spacing: .02em;
+}
+.rm-body { display: grid; grid-template-columns: 1fr 1fr; }
+.rm-bad, .rm-good { padding: 18px 20px; }
+.rm-bad { border-right: 1px solid var(--border); background: #fffbf5; }
+.rm-good { background: #f5fffb; }
+.rm-tag {
+  font-family: var(--mono); font-size: 10px; font-weight: 700;
+  letter-spacing: .1em; text-transform: uppercase;
+  margin-bottom: 8px;
+}
+.rm-tag.bad  { color: var(--red); }
+.rm-tag.good { color: var(--green); }
+.rm-quote {
+  font-size: 13px; line-height: 1.6;
+  color: var(--txt);
+  margin-bottom: 8px;
+}
+.rm-quote em {
+  font-family: var(--serif); font-style: italic;
+  font-size: 14px; color: var(--navy);
+}
+.rm-earn, .rm-save {
+  font-family: var(--mono); font-size: 11px;
+  padding: 5px 10px; border-radius: 6px;
+  display: inline-block; margin-top: 4px;
+}
+.rm-earn { background: var(--red2);   color: var(--red);   }
+.rm-save { background: var(--green2); color: var(--green); }
+
+/* Health Score */
+.health-layout { display: grid; grid-template-columns: 200px 1fr; gap: 24px; align-items: start; }
+.score-ring-wrap {
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
+  background: var(--white); border: 1px solid var(--border);
+  border-radius: var(--r2); padding: 24px 20px;
+}
+.score-ring {
+  position: relative; width: 140px; height: 140px;
+}
+.score-ring svg { transform: rotate(-90deg); }
+.score-ring-bg   { fill: none; stroke: var(--cream2); stroke-width: 10; }
+.score-ring-fill { fill: none; stroke-width: 10; stroke-linecap: round; transition: stroke-dashoffset 1.2s cubic-bezier(.4,0,.2,1); }
+.score-center {
+  position: absolute; inset: 0;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+}
+.score-number { font-family: var(--serif); font-size: 36px; color: var(--navy); line-height: 1; }
+.score-max    { font-size: 12px; color: var(--txt3); }
+.score-label  { font-size: 13px; font-weight: 700; }
+.score-breakdown-list { display: flex; flex-direction: column; gap: 10px; }
+.sb-item { background: var(--white); border: 1px solid var(--border); border-radius: var(--r); padding: 12px 16px; }
+.sb-top { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px; }
+.sb-factor { font-size: 13px; font-weight: 600; color: var(--navy); }
+.sb-pts    { font-family: var(--mono); font-size: 12px; color: var(--txt3); }
+.sb-note   { font-size: 12px; color: var(--txt3); margin-bottom: 6px; }
+.sb-bar { height: 5px; background: var(--cream2); border-radius: 3px; overflow: hidden; }
+.sb-fill { height: 100%; border-radius: 3px; transition: width 1s ease; }
+
+/* Insurance gap cards */
+.ins-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 20px; }
+.ins-card {
+  background: var(--white); border: 1px solid var(--border);
+  border-radius: var(--r2); padding: 18px 20px;
+}
+.ins-type  { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--txt3); margin-bottom: 6px; }
+.ins-amt   { font-family: var(--serif); font-size: 22px; color: var(--navy); margin-bottom: 4px; }
+.ins-badge { font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 100px; display: inline-block; }
+.ins-badge.covered  { background: var(--green2); color: var(--green); }
+.ins-badge.missing  { background: var(--red2);   color: var(--red); }
+.ins-tip { font-size: 12px; color: var(--txt3); margin-top: 8px; line-height: 1.5; }
+
+/* Empty state */
+.empty-state {
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  min-height: 420px; gap: 16px; text-align: center;
+}
+.empty-icon {
+  width: 72px; height: 72px; border-radius: 20px;
+  background: var(--white); border: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 30px;
+  box-shadow: var(--shadow);
+}
+.empty-heading { font-family: var(--serif); font-size: 22px; font-style: italic; color: var(--navy); }
+.empty-sub     { font-size: 14px; color: var(--txt3); max-width: 320px; }
+
+/* Loading overlay */
+.loading-overlay {
+  display: none;
+  flex-direction: column; gap: 12px;
+  padding: 32px 0;
+}
+.loading-overlay.show { display: flex; }
+.loading-step {
+  display: flex; align-items: center; gap: 12px;
+  padding: 12px 16px; background: var(--white);
+  border: 1px solid var(--border); border-radius: var(--r);
+  font-size: 14px; color: var(--txt3);
+  animation: fadeUp .2s ease both;
+}
+.step-dot {
+  width: 9px; height: 9px; border-radius: 50%;
+  background: var(--cream2); flex-shrink: 0; transition: all .3s;
+}
+.step-dot.done   { background: var(--green); }
+.step-dot.active { background: var(--gold); animation: pulse 1s ease-in-out infinite; }
+
+/* Animations */
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* Toast */
+.toast {
+  position: fixed; bottom: 24px; left: 50%;
+  transform: translateX(-50%) translateY(20px);
+  background: var(--navy); color: var(--gold3);
+  font-size: 13px; padding: 11px 22px; border-radius: 100px;
+  opacity: 0; transition: all .25s ease; z-index: 999;
+  font-weight: 500; white-space: nowrap;
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+@media(max-width:900px) {
+  .app-layout { grid-template-columns: 1fr; }
+  .form-panel { position: static; height: auto; }
+  .chart-row  { grid-template-columns: 1fr; }
+  .rm-body    { grid-template-columns: 1fr; }
+  .live-stats { grid-template-columns: repeat(2,1fr); }
+}
+</style>
+</head>
+<body>
+
+<!-- RUPEE TICKER -->
+<div class="ticker" aria-hidden="true">
+  <div class="ticker-inner" id="ticker-inner">
+    <span class="ticker-item">NIFTY 50 <span class="tk-val">22,450</span> <span class="tk-up">▲ 1.2%</span></span>
+    <span class="ticker-item">SENSEX <span class="tk-val">73,890</span> <span class="tk-up">▲ 0.9%</span></span>
+    <span class="ticker-item">SBI BLUECHIP <span class="tk-val">₹64.3</span> <span class="tk-up">▲ 0.4%</span></span>
+    <span class="ticker-item">GOLD (10g) <span class="tk-val">₹72,400</span> <span class="tk-up">▲ 0.7%</span></span>
+    <span class="ticker-item">REPO RATE <span class="tk-val">6.50%</span></span>
+    <span class="ticker-item">MIRAE ELSS <span class="tk-val">₹38.1</span> <span class="tk-up">▲ 0.5%</span></span>
+    <span class="ticker-item">PPF RATE <span class="tk-val">7.1%</span></span>
+    <span class="ticker-item">NPS TIER-1 <span class="tk-val">11.2% CAGR</span></span>
+    <span class="ticker-item">FD RATE (SBI) <span class="tk-val">6.8%</span></span>
+    <span class="ticker-item">USD/INR <span class="tk-val">83.4</span> <span class="tk-down">▼ 0.1%</span></span>
+    <!-- duplicate for seamless loop -->
+    <span class="ticker-item">NIFTY 50 <span class="tk-val">22,450</span> <span class="tk-up">▲ 1.2%</span></span>
+    <span class="ticker-item">SENSEX <span class="tk-val">73,890</span> <span class="tk-up">▲ 0.9%</span></span>
+    <span class="ticker-item">SBI BLUECHIP <span class="tk-val">₹64.3</span> <span class="tk-up">▲ 0.4%</span></span>
+    <span class="ticker-item">GOLD (10g) <span class="tk-val">₹72,400</span> <span class="tk-up">▲ 0.7%</span></span>
+    <span class="ticker-item">REPO RATE <span class="tk-val">6.50%</span></span>
+    <span class="ticker-item">MIRAE ELSS <span class="tk-val">₹38.1</span> <span class="tk-up">▲ 0.5%</span></span>
+    <span class="ticker-item">PPF RATE <span class="tk-val">7.1%</span></span>
+    <span class="ticker-item">NPS TIER-1 <span class="tk-val">11.2% CAGR</span></span>
+    <span class="ticker-item">FD RATE (SBI) <span class="tk-val">6.8%</span></span>
+    <span class="ticker-item">USD/INR <span class="tk-val">83.4</span> <span class="tk-down">▼ 0.1%</span></span>
+  </div>
+</div>
+
+<!-- TOPBAR -->
+<header class="topbar">
+  <div class="logo">
+    <div class="logo-gem">₹</div>
+    <div>
+      <div class="logo-name">ChethanAIChronicles</div>
+      <div class="logo-tag">AI Finance Advisor</div>
+    </div>
+  </div>
+  <nav class="topbar-nav">
+    <button class="nav-btn active" onclick="switchTab('plan',this)">Investment Plan</button>
+    <button class="nav-btn" onclick="switchTab('projection',this)">5-Year Projection</button>
+    <button class="nav-btn" onclick="switchTab('rm',this)">RM Reality Check</button>
+    <button class="nav-btn" onclick="switchTab('health',this)">Health Score</button>
+  </nav>
+  <div class="api-status">
+    <div class="status-dot" id="api-dot"></div>
+    <span id="api-label">Connecting…</span>
+  </div>
+</header>
+
+<div class="app-layout">
+
+  <!-- ═══ LEFT — FORM ═══ -->
+  <aside class="form-panel">
+
+    <div class="form-section-title">Personal Details</div>
+    <div class="form-row">
+      <div class="field">
+        <label>Age</label>
+        <input type="number" id="f-age" value="28" min="22" max="65">
+      </div>
+      <div class="field">
+        <label>Dependents</label>
+        <input type="number" id="f-dep" value="0" min="0" max="10">
+      </div>
+    </div>
+    <div class="field">
+      <label>City</label>
+      <input type="text" id="f-city" value="Bangalore">
+    </div>
+    <div class="field">
+      <label>Life Stage</label>
+      <select id="f-stage">
+        <option value="early_career">Early Career (22–30 years)</option>
+        <option value="mid_career" selected>Mid Career (30–45 years)</option>
+        <option value="pre_retirement">Pre-Retirement (45–60 years)</option>
+      </select>
+    </div>
+
+    <div class="form-section-title">Income & Expenses</div>
+    <div class="field">
+      <label>Monthly Take-home Income</label>
+      <div class="prefix-wrap">
+        <span class="prefix">₹</span>
+        <input type="number" id="f-income" value="80000" min="0" oninput="updateLiveStats()">
+      </div>
+    </div>
+    <div class="field">
+      <label>Monthly Expenses</label>
+      <div class="prefix-wrap">
+        <span class="prefix">₹</span>
+        <input type="number" id="f-exp" value="45000" min="0" oninput="updateLiveStats()">
+      </div>
+    </div>
+    <div class="field">
+      <label>Existing EMI (loans)</label>
+      <div class="prefix-wrap">
+        <span class="prefix">₹</span>
+        <input type="number" id="f-emi" value="0" min="0">
+      </div>
+    </div>
+
+    <div class="form-section-title">Current Position</div>
+    <div class="form-row">
+      <div class="field">
+        <label>Savings in Bank</label>
+        <div class="prefix-wrap">
+          <span class="prefix">₹</span>
+          <input type="number" id="f-savings" value="50000" min="0">
+        </div>
+      </div>
+      <div class="field">
+        <label>Existing Investments</label>
+        <div class="prefix-wrap">
+          <span class="prefix">₹</span>
+          <input type="number" id="f-invest" value="100000" min="0">
+        </div>
+      </div>
+    </div>
+
+    <div class="form-section-title">Insurance Coverage</div>
+    <div class="check-group">
+      <div class="check-item" id="chk-health" onclick="toggleCheck('chk-health','has-health')">
+        <div class="check-box"></div>
+        <span class="check-label">🏥 I have health insurance</span>
+        <input type="checkbox" id="has-health" style="display:none">
+      </div>
+      <div class="check-item" id="chk-life" onclick="toggleCheck('chk-life','has-life')">
+        <div class="check-box"></div>
+        <span class="check-label">🛡 I have term life insurance</span>
+        <input type="checkbox" id="has-life" style="display:none">
+      </div>
+      <div class="check-item checked" id="chk-pf" onclick="toggleCheck('chk-pf','has-pf')">
+        <div class="check-box"></div>
+        <span class="check-label">🏦 PF / NPS from salary</span>
+        <input type="checkbox" id="has-pf" checked style="display:none">
+      </div>
+    </div>
+
+    <div class="form-section-title">Risk Profile</div>
+    <div class="risk-toggle">
+      <button class="risk-btn" onclick="setRisk('conservative',this)">🛡 Conservative</button>
+      <button class="risk-btn active" onclick="setRisk('moderate',this)">⚖️ Moderate</button>
+      <button class="risk-btn" onclick="setRisk('aggressive',this)">🚀 Aggressive</button>
+    </div>
+    <input type="hidden" id="risk-val" value="moderate">
+
+    <div class="form-section-title">Financial Goals</div>
+    <div class="goals-grid" id="goals-grid">
+      <div class="goal-pill selected" onclick="toggleGoal(this)">Retirement corpus</div>
+      <div class="goal-pill selected" onclick="toggleGoal(this)">Emergency fund</div>
+      <div class="goal-pill" onclick="toggleGoal(this)">Child's education</div>
+      <div class="goal-pill" onclick="toggleGoal(this)">Home purchase</div>
+      <div class="goal-pill" onclick="toggleGoal(this)">Early retirement (FIRE)</div>
+      <div class="goal-pill" onclick="toggleGoal(this)">Wealth creation</div>
+      <div class="goal-pill" onclick="toggleGoal(this)">Passive income</div>
+      <div class="goal-pill" onclick="toggleGoal(this)">Foreign travel</div>
+    </div>
+
+    <button class="generate-btn" id="gen-btn" onclick="generatePlan()">
+      💰 Generate My Plan
+    </button>
+
+  </aside>
+
+  <!-- ═══ RIGHT — RESULTS ═══ -->
+  <main class="results-panel">
+
+    <!-- Live stats (always visible) -->
+    <div class="live-stats" id="live-stats">
+      <div class="live-stat">
+        <div class="ls-label">Monthly Surplus</div>
+        <div class="ls-val" id="ls-surplus">₹35,000</div>
+        <div class="ls-sub">After all expenses</div>
+      </div>
+      <div class="live-stat">
+        <div class="ls-label">Savings Rate</div>
+        <div class="ls-val" id="ls-rate">43.8%</div>
+        <div class="ls-sub ls-good" id="ls-rate-label">Excellent</div>
+      </div>
+      <div class="live-stat">
+        <div class="ls-label">Investable / Mo</div>
+        <div class="ls-val" id="ls-investable">₹24,500</div>
+        <div class="ls-sub">After emergency fund</div>
+      </div>
+      <div class="live-stat">
+        <div class="ls-label">Emergency Fund</div>
+        <div class="ls-val" id="ls-ef">0.9 mo</div>
+        <div class="ls-sub ls-warn" id="ls-ef-label">Build to 6 months</div>
+      </div>
+      <div class="live-stat">
+        <div class="ls-label">Health Score</div>
+        <div class="ls-val" id="ls-score">—</div>
+        <div class="ls-sub" id="ls-score-label">Generate plan to see</div>
+      </div>
+    </div>
+
+    <!-- Tabs -->
+    <div class="result-tabs">
+      <button class="rtab active" onclick="switchResultTab('plan',this)">📋 Investment Plan</button>
+      <button class="rtab" onclick="switchResultTab('proj',this)">📈 5-Year Projection</button>
+      <button class="rtab" onclick="switchResultTab('rm',this)">🏦 RM Reality Check</button>
+      <button class="rtab" onclick="switchResultTab('health',this)">🛡 Health Score</button>
+    </div>
+
+    <!-- Loading -->
+    <div class="loading-overlay" id="loading">
+      <div class="loading-step" style="animation-delay:.0s"><div class="step-dot" id="sd1"></div> Calculating financial snapshot…</div>
+      <div class="loading-step" style="animation-delay:.1s"><div class="step-dot" id="sd2"></div> Groq · Building investment plan…</div>
+      <div class="loading-step" style="animation-delay:.2s"><div class="step-dot" id="sd3"></div> Groq · Generating 5-year wealth projection…</div>
+      <div class="loading-step" style="animation-delay:.3s"><div class="step-dot" id="sd4"></div> Groq · Analysing bank RM reality check…</div>
+    </div>
+
+    <!-- Tab: Investment Plan -->
+    <div class="tab-pane active" id="pane-plan">
+      <div class="empty-state" id="empty-plan">
+        <div class="empty-icon">💰</div>
+        <div class="empty-heading">Your plan will appear here</div>
+        <div class="empty-sub">Fill in your income and expenses on the left, then click Generate My Plan.</div>
+      </div>
+      <div id="plan-content" style="display:none">
+        <div class="section-heading" id="plan-title">Your Investment Plan</div>
+        <div class="section-sub" id="plan-summary"></div>
+        <div class="alloc-grid" id="alloc-grid"></div>
+        <div style="margin-top:8px;margin-bottom:20px">
+          <div style="font-size:14px;font-weight:700;color:var(--navy);margin-bottom:12px">🚀 Priority Actions</div>
+          <div class="priority-list" id="priority-list"></div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+          <div>
+            <div style="font-size:14px;font-weight:700;color:var(--navy);margin-bottom:10px">🚩 Red Flags</div>
+            <div class="flag-list" id="red-flags"></div>
+          </div>
+          <div>
+            <div style="font-size:14px;font-weight:700;color:var(--navy);margin-bottom:10px">⚡ Quick Wins</div>
+            <div class="flag-list" id="quick-wins"></div>
+          </div>
+        </div>
+        <div style="margin-top:20px">
+          <div style="font-size:14px;font-weight:700;color:var(--navy);margin-bottom:10px">💚 Tax Saving Opportunities</div>
+          <div class="flag-list" id="tax-tips"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab: 5-Year Projection -->
+    <div class="tab-pane" id="pane-proj">
+      <div class="empty-state" id="empty-proj">
+        <div class="empty-icon">📈</div>
+        <div class="empty-heading">Generate your plan first</div>
+        <div class="empty-sub">Your 5-year wealth projection will appear here after generating a plan.</div>
+      </div>
+      <div id="proj-content" style="display:none">
+        <div class="section-heading">5-Year Wealth Projection</div>
+        <div class="section-sub">Based on 12% CAGR for equity, 7% for debt — conservative Indian market estimates</div>
+        <div class="proj-big">
+          <div class="proj-num-card">
+            <div class="pnc-label">Corpus in 5 Years</div>
+            <div class="pnc-val" id="pj-corpus">—</div>
+            <div class="pnc-sub ls-good">Total wealth</div>
+          </div>
+          <div class="proj-num-card">
+            <div class="pnc-label">Total Invested</div>
+            <div class="pnc-val" id="pj-invested">—</div>
+            <div class="pnc-sub">Your contribution</div>
+          </div>
+          <div class="proj-num-card">
+            <div class="pnc-label">Wealth Gained</div>
+            <div class="pnc-val" id="pj-gains">—</div>
+            <div class="pnc-sub ls-good" id="pj-ret">Returns</div>
+          </div>
+        </div>
+        <div class="chart-row">
+          <div class="chart-card">
+            <div class="chart-title">Corpus vs Invested Amount</div>
+            <div class="chart-sub">The green area is your market returns</div>
+            <div class="chart-canvas"><canvas id="chart-growth"></canvas></div>
+          </div>
+          <div class="chart-card">
+            <div class="chart-title">Year-by-Year Returns %</div>
+            <div class="chart-sub">Compounding accelerates over time</div>
+            <div class="chart-canvas"><canvas id="chart-returns"></canvas></div>
+          </div>
+        </div>
+        <div class="chart-card">
+          <table class="proj-table" id="proj-table">
+            <thead><tr><th>Year</th><th>Total Corpus</th><th>Amount Invested</th><th>Gains</th><th>Return %</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab: RM Reality Check -->
+    <div class="tab-pane" id="pane-rm">
+      <div class="empty-state" id="empty-rm">
+        <div class="empty-icon">🏦</div>
+        <div class="empty-heading">See what your RM isn't telling you</div>
+        <div class="empty-sub">Generate a plan to reveal the gap between bank advice and what you should actually do.</div>
+      </div>
+      <div id="rm-content" style="display:none">
+        <div class="section-heading">Bank RM Reality Check</div>
+        <div class="section-sub">What your relationship manager recommends vs what a fee-only advisor would say</div>
+        <div id="rm-total" style="margin-bottom:20px"></div>
+        <div id="rm-scenarios"></div>
+        <div id="rm-insight" style="margin-top:16px"></div>
+      </div>
+    </div>
+
+    <!-- Tab: Health Score -->
+    <div class="tab-pane" id="pane-health">
+      <div class="empty-state" id="empty-health">
+        <div class="empty-icon">🛡</div>
+        <div class="empty-heading">Financial health snapshot</div>
+        <div class="empty-sub">Your detailed score breakdown and insurance gap analysis will appear here.</div>
+      </div>
+      <div id="health-content" style="display:none">
+        <div class="section-heading">Financial Health Score</div>
+        <div class="section-sub">Scored across 5 dimensions: savings rate, emergency fund, insurance, debt, and investments</div>
+        <div class="health-layout">
+          <div class="score-ring-wrap">
+            <div class="score-ring">
+              <svg viewBox="0 0 140 140" width="140" height="140">
+                <circle class="score-ring-bg" cx="70" cy="70" r="60"/>
+                <circle class="score-ring-fill" id="ring-fill" cx="70" cy="70" r="60"
+                  stroke-dasharray="377" stroke-dashoffset="377"/>
+              </svg>
+              <div class="score-center">
+                <div class="score-number" id="score-num">—</div>
+                <div class="score-max">/100</div>
+              </div>
+            </div>
+            <div class="score-label" id="score-lbl">—</div>
+          </div>
+          <div class="score-breakdown-list" id="score-breakdown"></div>
+        </div>
+        <div class="ins-grid" id="ins-cards"></div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const API = 'http://localhost:8000';
+let state = { risk: 'moderate', goals: ['Retirement corpus','Emergency fund'], plan: null, snapshot: null };
+let charts = {};
+
+// ── API health check ───────────────────────────────────────────
+async function checkAPI() {
+  try {
+    const r = await fetch(API + '/');
+    if (r.ok) {
+      document.getElementById('api-dot').className = 'status-dot';
+      document.getElementById('api-label').textContent = 'Groq · llama-3.3-70b';
+    } else throw new Error();
+  } catch {
+    document.getElementById('api-dot').className = 'status-dot offline';
+    document.getElementById('api-label').textContent = 'Backend offline';
+  }
+}
+checkAPI();
+
+// ── Live stats (instant, no API) ───────────────────────────────
+function updateLiveStats() {
+  const income   = parseFloat(document.getElementById('f-income').value) || 0;
+  const expenses = parseFloat(document.getElementById('f-exp').value) || 0;
+  const savings  = parseFloat(document.getElementById('f-savings').value) || 0;
+
+  const surplus     = income - expenses;
+  const rate        = income > 0 ? (surplus / income * 100) : 0;
+  const efMonths    = expenses > 0 ? savings / expenses : 0;
+  const efGap       = Math.max(0, expenses * 6 - savings);
+  const efAlloc     = efGap > 0 ? Math.min(surplus * 0.3, efGap / 12) : 0;
+  const investable  = Math.max(0, surplus - efAlloc);
+
+  document.getElementById('ls-surplus').textContent   = '₹' + fmt(surplus);
+  document.getElementById('ls-rate').textContent      = rate.toFixed(1) + '%';
+  document.getElementById('ls-investable').textContent= '₹' + fmt(investable);
+  document.getElementById('ls-ef').textContent        = efMonths.toFixed(1) + ' mo';
+
+  const rateEl = document.getElementById('ls-rate-label');
+  rateEl.className = 'ls-sub ' + (rate >= 30 ? 'ls-good' : rate >= 20 ? 'ls-warn' : 'ls-bad');
+  rateEl.textContent = rate >= 30 ? 'Excellent' : rate >= 20 ? 'Good' : rate >= 10 ? 'Below average' : 'Critical';
+
+  const efEl = document.getElementById('ls-ef-label');
+  efEl.className = 'ls-sub ' + (efMonths >= 6 ? 'ls-good' : efMonths >= 3 ? 'ls-warn' : 'ls-bad');
+  efEl.textContent = efMonths >= 6 ? '✅ Target met' : efMonths >= 3 ? 'Build to 6 months' : 'Urgent: build emergency fund';
+}
+updateLiveStats();
+
+// ── Form helpers ───────────────────────────────────────────────
+function setRisk(val, btn) {
+  state.risk = val;
+  document.querySelectorAll('.risk-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('risk-val').value = val;
+}
+
+function toggleGoal(el) {
+  el.classList.toggle('selected');
+  const txt = el.textContent.trim();
+  if (el.classList.contains('selected')) {
+    if (!state.goals.includes(txt)) state.goals.push(txt);
+  } else {
+    state.goals = state.goals.filter(g => g !== txt);
+  }
+}
+
+function toggleCheck(itemId, inputId) {
+  const item  = document.getElementById(itemId);
+  const input = document.getElementById(inputId);
+  item.classList.toggle('checked');
+  input.checked = item.classList.contains('checked');
+}
+
+function switchResultTab(name, btn) {
+  document.querySelectorAll('.rtab').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('pane-' + name).classList.add('active');
+}
+
+// ── Build profile from form ────────────────────────────────────
+function getProfile() {
+  return {
+    age:                  parseInt(document.getElementById('f-age').value)    || 28,
+    dependents:           parseInt(document.getElementById('f-dep').value)    || 0,
+    city:                 document.getElementById('f-city').value             || 'Bangalore',
+    life_stage:           document.getElementById('f-stage').value,
+    monthly_income:       parseFloat(document.getElementById('f-income').value) || 0,
+    monthly_expenses:     parseFloat(document.getElementById('f-exp').value)    || 0,
+    existing_emi:         parseFloat(document.getElementById('f-emi').value)    || 0,
+    existing_savings:     parseFloat(document.getElementById('f-savings').value)|| 0,
+    existing_investments: parseFloat(document.getElementById('f-invest').value) || 0,
+    has_health_insurance: document.getElementById('has-health').checked,
+    has_life_insurance:   document.getElementById('has-life').checked,
+    has_pf:               document.getElementById('has-pf').checked,
+    risk_profile:         state.risk,
+    goals:                state.goals.length > 0 ? state.goals : ['Wealth creation'],
+  };
+}
+
+// ── GENERATE PLAN ──────────────────────────────────────────────
+async function generatePlan() {
+  const profile = getProfile();
+  if (!profile.monthly_income) { toast('Please enter your monthly income'); return; }
+
+  const btn = document.getElementById('gen-btn');
+  btn.disabled = true;
+  btn.textContent = '⏳ Generating…';
+
+  // Show loading
+  document.getElementById('loading').classList.add('show');
+  ['empty-plan','empty-proj','empty-rm','empty-health'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.style.display = 'none';
+  });
+  ['plan-content','proj-content','rm-content','health-content'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.style.display = 'none';
+  });
+
+  // Animate loading steps
+  const steps = [
+    { dot: 'sd1', delay: 0 },
+    { dot: 'sd2', delay: 800 },
+    { dot: 'sd3', delay: 5000 },
+    { dot: 'sd4', delay: 8000 },
+  ];
+  steps.forEach(({ dot, delay }) => {
+    setTimeout(() => {
+      document.getElementById(dot).className = 'step-dot active';
+      const prev = parseInt(dot.slice(2)) - 1;
+      if (prev > 0) document.getElementById('sd' + prev).className = 'step-dot done';
+    }, delay);
+  });
+
+  try {
+    // 1. Full plan (snapshot + AI plan + projection)
+    const planRes = await fetch(API + '/full-plan', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(profile),
+    });
+    if (!planRes.ok) throw new Error('Plan generation failed');
+    const planData = await planRes.json();
+
+    // 2. RM reality check (parallel)
+    const rmRes = await fetch(API + '/rm-reality-check', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(profile),
+    });
+    const rmData = rmRes.ok ? await rmRes.json() : null;
+
+    steps.forEach(({ dot }) => document.getElementById(dot).className = 'step-dot done');
+    await sleep(400);
+
+    // Render everything
+    renderPlan(planData);
+    renderProjection(planData.projection);
+    if (rmData) renderRM(rmData);
+    renderHealth(planData.snapshot, profile);
+    updateHealthScore(planData.snapshot);
+
+    document.getElementById('loading').classList.remove('show');
+    toast('✅ Plan generated successfully');
+
+  } catch (err) {
+    document.getElementById('loading').classList.remove('show');
+    ['empty-plan','empty-proj','empty-rm','empty-health'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.style.display = 'flex';
+    });
+    toast('❌ ' + (err.message || 'Failed to generate plan. Is the backend running?'));
+  }
+
+  btn.disabled = false;
+  btn.textContent = '💰 Regenerate Plan';
+}
+
+// ── RENDER: Investment Plan ────────────────────────────────────
+function renderPlan(data) {
+  const plan = data.plan;
+  const snap = data.snapshot;
+
+  document.getElementById('plan-title').textContent   = plan.plan_title || 'Your Investment Plan';
+  document.getElementById('plan-summary').textContent  = plan.executive_summary || '';
+
+  // Allocation cards
+  const alloc = plan.monthly_allocation || {};
+  const allocGrid = document.getElementById('alloc-grid');
+  allocGrid.innerHTML = '';
+
+  const cards = [
+    { key:'equity_sip',   cls:'c-equity', icon:'📈', label:'Equity SIP',    instruments: alloc.equity_sip?.instruments },
+    { key:'debt_sip',     cls:'c-debt',   icon:'🛡', label:'Debt / Stable', instruments: alloc.debt_sip?.instruments },
+    { key:'tax_saving',   cls:'c-tax',    icon:'💚', label:'Tax Saving 80C',instruments: alloc.tax_saving?.instruments },
+    { key:'emergency_fund',cls:'c-ef',   icon:'🚨', label:'Emergency Fund', instrument:  alloc.emergency_fund?.instrument },
+    { key:'insurance',    cls:'c-ins',    icon:'🛡', label:'Insurance',      instrument:  alloc.insurance?.instrument },
+    { key:'goal_based',   cls:'c-goal',   icon:'🎯', label:'Goal-Based SIP', goals:      alloc.goal_based?.goals },
+  ];
+
+  cards.forEach(({ key, cls, icon, label, instruments, instrument, goals }) => {
+    const section = alloc[key] || {};
+    const amt = section.amount || 0;
+    if (!amt) return;
+
+    let insHTML = '';
+    if (instruments?.length) {
+      insHTML = '<div class="ac-instruments">' +
+        instruments.map(i => `<div class="ac-inst-row"><span class="ac-inst-name">${i.name||i.type||''}</span><span class="ac-inst-amt">₹${fmt(i.amount||0)}</span></div>`).join('') +
+        '</div>';
+    } else if (instrument) {
+      insHTML = `<div class="ac-instruments"><div class="ac-inst-row"><span class="ac-inst-name">${instrument}</span></div></div>`;
+    }
+
+    allocGrid.innerHTML += `
+      <div class="alloc-card ${cls}" style="animation-delay:${allocGrid.children.length*0.06}s">
+        <div class="ac-icon">${icon}</div>
+        <div class="ac-label">${label}</div>
+        <div class="ac-amt">₹${fmt(amt)}<span style="font-size:14px;color:var(--txt3)">/mo</span></div>
+        <div class="ac-note">${section.note || ''}</div>
+        ${insHTML}
+      </div>`;
+  });
+
+  // Priority actions
+  const pl = document.getElementById('priority-list');
+  pl.innerHTML = '';
+  (plan.priority_actions || []).slice(0,5).forEach((a, i) => {
+    pl.innerHTML += `
+      <div class="priority-card" style="animation-delay:${i*0.07}s">
+        <div class="priority-num">${i+1}</div>
+        <div class="priority-body">
+          <div class="priority-action">${a.action||''}</div>
+          <div class="priority-why">${a.why||''}</div>
+          <div class="priority-when">${a.timeline||''}</div>
+        </div>
+      </div>`;
+  });
+
+  // Red flags
+  const rf = document.getElementById('red-flags');
+  rf.innerHTML = '';
+  (plan.red_flags || []).forEach(r => {
+    rf.innerHTML += `<div class="flag-item red">⚠ ${r}</div>`;
+  });
+
+  // Quick wins
+  const qw = document.getElementById('quick-wins');
+  qw.innerHTML = '';
+  (plan.quick_wins || []).forEach(q => {
+    qw.innerHTML += `<div class="flag-item green">✓ ${q}</div>`;
+  });
+
+  // Tax tips
+  const tt = document.getElementById('tax-tips');
+  tt.innerHTML = '';
+  (plan.tax_saving_tips || []).forEach(t => {
+    tt.innerHTML += `<div class="flag-item gold">Sec ${t.section||''} — Save ₹${fmt(t.amount||0)} · ${(t.instruments||[]).join(', ')} · ${t.note||''}</div>`;
+  });
+
+  document.getElementById('plan-content').style.display = 'block';
+}
+
+// ── RENDER: 5-Year Projection ──────────────────────────────────
+function renderProjection(proj) {
+  if (!proj) return;
+
+  document.getElementById('pj-corpus').textContent   = '₹' + fmt(proj.final_corpus);
+  document.getElementById('pj-invested').textContent  = '₹' + fmt(proj.total_invested);
+  document.getElementById('pj-gains').textContent     = '₹' + fmt(proj.total_gains);
+  document.getElementById('pj-ret').textContent       = proj.overall_return + '% total returns';
+
+  const years     = proj.year_by_year.map(r => 'Year ' + r.year);
+  const corpus    = proj.year_by_year.map(r => r.total_corpus);
+  const invested  = proj.year_by_year.map(r => r.total_invested);
+  const returns   = proj.year_by_year.map(r => r.returns_pct);
+
+  // Growth chart
+  if (charts.growth) charts.growth.destroy();
+  charts.growth = new Chart(document.getElementById('chart-growth'), {
+    type: 'line',
+    data: {
+      labels: years,
+      datasets: [
+        { label: 'Total Corpus', data: corpus,
+          borderColor: '#2a9d62', backgroundColor: 'rgba(42,157,98,0.12)',
+          fill: true, tension: 0.4, pointBackgroundColor: '#2a9d62' },
+        { label: 'Amount Invested', data: invested,
+          borderColor: '#c9a84c', backgroundColor: 'rgba(201,168,76,0.08)',
+          fill: true, tension: 0.4, borderDash: [5,5], pointBackgroundColor: '#c9a84c' },
+      ],
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { position: 'bottom', labels: { font: { size: 11 } } } },
+      scales: {
+        y: { ticks: { callback: v => '₹' + fmtShort(v), font: { size: 11 } }, grid: { color: 'rgba(0,0,0,0.04)' } },
+        x: { ticks: { font: { size: 11 } }, grid: { display: false } },
+      },
+    },
+  });
+
+  // Returns chart
+  if (charts.returns) charts.returns.destroy();
+  charts.returns = new Chart(document.getElementById('chart-returns'), {
+    type: 'bar',
+    data: {
+      labels: years,
+      datasets: [{
+        label: 'Return %', data: returns,
+        backgroundColor: returns.map(() => 'rgba(201,168,76,0.7)'),
+        borderColor: '#c9a84c', borderWidth: 1, borderRadius: 6,
+      }],
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        y: { ticks: { callback: v => v + '%', font: { size: 11 } }, grid: { color: 'rgba(0,0,0,0.04)' } },
+        x: { ticks: { font: { size: 11 } }, grid: { display: false } },
+      },
+    },
+  });
+
+  // Table
+  const tbody = document.querySelector('#proj-table tbody');
+  tbody.innerHTML = '';
+  proj.year_by_year.forEach(r => {
+    tbody.innerHTML += `<tr>
+      <td><strong>Year ${r.year}</strong></td>
+      <td class="mono green">₹${fmt(r.total_corpus)}</td>
+      <td class="mono">₹${fmt(r.total_invested)}</td>
+      <td class="mono green">₹${fmt(r.total_gains)}</td>
+      <td class="mono">${r.returns_pct}%</td>
+    </tr>`;
+  });
+
+  document.getElementById('proj-content').style.display = 'block';
+}
+
+// ── RENDER: RM Reality Check ───────────────────────────────────
+function renderRM(data) {
+  const total = data.total_annual_savings;
+  if (total) {
+    document.getElementById('rm-total').innerHTML = `
+      <div class="flag-item red">
+        💸 Following standard bank RM advice costs you approximately <strong>₹${fmt(total)}/year</strong>
+      </div>`;
+  }
+
+  const scenEl = document.getElementById('rm-scenarios');
+  scenEl.innerHTML = '';
+  (data.rm_bad_advice || []).forEach((item, i) => {
+    scenEl.innerHTML += `
+      <div class="rm-scenario" style="animation-delay:${i*0.1}s">
+        <div class="rm-header">Scenario ${i+1}</div>
+        <div class="rm-body">
+          <div class="rm-bad">
+            <div class="rm-tag bad">❌ What your RM says</div>
+            <div class="rm-quote"><em>"${item.what_rm_says||''}"</em></div>
+            <span class="rm-earn">RM earns: ${item.what_rm_earns||''}</span>
+          </div>
+          <div class="rm-good">
+            <div class="rm-tag good">✅ What you should do</div>
+            <div class="rm-quote">${item.what_you_should_do||''}</div>
+            <span class="rm-save">You gain: ₹${fmt(item.money_saved_or_gained||0)}/year</span>
+          </div>
+        </div>
+      </div>`;
+  });
+
+  if (data.key_insight) {
+    document.getElementById('rm-insight').innerHTML = `
+      <div class="flag-item green">💡 <strong>Key insight:</strong> ${data.key_insight}</div>`;
+  }
+
+  document.getElementById('rm-content').style.display = 'block';
+}
+
+// ── RENDER: Health Score ───────────────────────────────────────
+function renderHealth(snap, profile) {
+  const score = snap.financial_health_score;
+  const label = snap.financial_health_label;
+
+  document.getElementById('score-num').textContent = score;
+  document.getElementById('score-lbl').textContent  = label;
+  document.getElementById('score-lbl').style.color  =
+    score >= 75 ? 'var(--green)' : score >= 55 ? 'var(--amber)' : 'var(--red)';
+
+  // Animate ring
+  const circ = 2 * Math.PI * 60; // 377
+  const fill  = document.getElementById('ring-fill');
+  const color = score >= 75 ? '#2a9d62' : score >= 55 ? '#c8830a' : '#c0392b';
+  fill.style.stroke = color;
+  setTimeout(() => {
+    fill.style.strokeDashoffset = circ - (circ * score / 100);
+  }, 200);
+
+  // Score breakdown
+  const bd = document.getElementById('score-breakdown');
+  bd.innerHTML = '';
+  (snap.score_breakdown || []).forEach((item, i) => {
+    const pct = item.score / item.max * 100;
+    const barColor = pct >= 80 ? '#2a9d62' : pct >= 50 ? '#c8830a' : '#c0392b';
+    bd.innerHTML += `
+      <div class="sb-item" style="animation-delay:${i*0.07}s">
+        <div class="sb-top">
+          <span class="sb-factor">${item.factor}</span>
+          <span class="sb-pts">${item.score}/${item.max}</span>
+        </div>
+        <div class="sb-note">${item.note}</div>
+        <div class="sb-bar">
+          <div class="sb-fill" style="width:0%;background:${barColor}" data-target="${pct}"></div>
+        </div>
+      </div>`;
+  });
+
+  // Animate bars after render
+  setTimeout(() => {
+    document.querySelectorAll('.sb-fill').forEach(el => {
+      el.style.width = el.dataset.target + '%';
+    });
+  }, 300);
+
+  // Insurance cards
+  const insEl = document.getElementById('ins-cards');
+  insEl.innerHTML = `
+    <div class="ins-card">
+      <div class="ins-type">Life Insurance</div>
+      <div class="ins-amt">₹${fmtShort(snap.life_insurance_needed)} cover needed</div>
+      <span class="ins-badge ${profile.has_life_insurance ? 'covered' : 'missing'}">
+        ${profile.has_life_insurance ? '✅ Covered' : '❌ Not covered'}
+      </span>
+      <div class="ins-tip">${profile.has_life_insurance
+        ? 'Good. Verify your cover amount matches 10–15x your annual income.'
+        : 'Get a pure term plan immediately. At your age premiums are lowest — ₹500–₹800/month for ₹1 crore cover.'}</div>
+    </div>
+    <div class="ins-card">
+      <div class="ins-type">Health Insurance</div>
+      <div class="ins-amt">₹${fmtShort(snap.health_cover_needed)} cover needed</div>
+      <span class="ins-badge ${profile.has_health_insurance ? 'covered' : 'missing'}">
+        ${profile.has_health_insurance ? '✅ Covered' : '❌ Not covered'}
+      </span>
+      <div class="ins-tip">${profile.has_health_insurance
+        ? 'Good. Check if your cover includes critical illness and restoration benefit.'
+        : 'No health insurance is your biggest financial risk. One hospitalisation can erase years of savings overnight.'}</div>
+    </div>`;
+
+  document.getElementById('health-content').style.display = 'block';
+}
+
+// Update health score in live stats
+function updateHealthScore(snap) {
+  if (!snap) return;
+  document.getElementById('ls-score').textContent      = snap.financial_health_score + '/100';
+  document.getElementById('ls-score-label').textContent = snap.financial_health_label;
+  document.getElementById('ls-score-label').className  =
+    'ls-sub ' + (snap.financial_health_score >= 75 ? 'ls-good' :
+                 snap.financial_health_score >= 55 ? 'ls-warn' : 'ls-bad');
+}
+
+// ── Utilities ──────────────────────────────────────────────────
+function fmt(n)       { return Math.round(n).toLocaleString('en-IN'); }
+function fmtShort(n)  {
+  if (n >= 10000000) return (n/10000000).toFixed(1) + ' Cr';
+  if (n >= 100000)   return (n/100000).toFixed(1) + ' L';
+  if (n >= 1000)     return (n/1000).toFixed(0) + 'K';
+  return n.toString();
+}
+function sleep(ms)    { return new Promise(r => setTimeout(r, ms)); }
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+function switchTab(name, btn) {
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+}
+</script>
+</body>
+</html>
